@@ -197,6 +197,9 @@
       if (!a || /^TOTAL\s/i.test(a)) break;
       platforms.push({ row: r3, type: a, value: isBlank(ic.get('D' + r3)) ? null : num(ic.get('D' + r3)), devise: str(ic.get('E' + r3)) || 'NTD', start: typeof ic.get('L' + r3) === 'number' ? ic.get('L' + r3) : null,
         locked: ic.formulas.has('D' + r3), note: str(ic.get('K' + r3)) });
+      // Valeur = montant investi (ex. D7 = $C7, Family investment au cout) : recalculee depuis les mouvements dans l'appli
+      var pl_ = platforms[platforms.length - 1], cEur = ic.get('C' + r3), bNtd = ic.get('B' + r3);
+      if (pl_.locked && pl_.value != null && ((pl_.devise === 'EUR' && typeof cEur === 'number' && Math.abs(pl_.value - cEur) < 0.5) || (pl_.devise !== 'EUR' && typeof bNtd === 'number' && Math.abs(pl_.value - bNtd) < 0.5))) pl_.atCost = true;
     }
     var fr = { row: 14, value: null, devise: 'EUR' };
     for (var r4 = 10; r4 < 30; r4++) {
@@ -452,6 +455,7 @@
     var platforms = data.platforms.map(function (p) {
       var investedNtd = 0, investedEur = 0;
       invRows.forEach(function (x) { if (eq(x.type, p.type)) { investedNtd += x.ntd; investedEur += x.eur; } });
+      if (p.atCost) p = Object.assign({}, p, { value: p.devise === 'EUR' ? investedEur : investedNtd });
       var vNtd = p.value === null ? investedNtd : toNtd(p.value, p.devise);
       var vEur = p.value === null ? investedEur : (p.devise === 'EUR' ? p.value : p.value / rate);
       return { type: p.type, row: p.row, investedNtd: investedNtd, investedEur: investedEur, value: p.value, devise: p.devise,
